@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+.lab_markers/
+.DS_Store
+__pycache__/
+*.py[cod]
+.__pycache__/
+

@@ -1,0 +1,7 @@
+torch>=2.2
+transformers>=4.48
+gradio>=6.0,<7.0
+aiohttp>=3.10
+requests>=2.32
+openai>=1.60
+matplotlib>=3.8
