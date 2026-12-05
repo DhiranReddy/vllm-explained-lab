@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1119">
+  <meta name="description" content="A hands-on lab for benchmarking HuggingFace Transformers and vLLM on Apple Silicon.">
+  <title>Inference Lab — vLLM Explained</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1119;
+      --surface: #101722;
+      --surface-raised: #151f2c;
+      --line: #263244;
+      --ink: #edf3f7;
+      --muted: #9aa8b6;
+      --teal: #68d0c0;
+      --amber: #e3b477;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 82% 0%, #173333 0, transparent 34rem),
+        var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    a { color: inherit; }
+    .shell { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 76px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 14px; font-weight: 720; letter-spacing: .01em; }
+    .mark {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border: 1px solid #68d0c077;
+      border-radius: 9px;
+      color: var(--teal);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .nav a { color: var(--muted); font-size: 13px; text-decoration: none; }
+    .nav a:hover, .text-link:hover { color: var(--teal); }
+    .hero { padding: 92px 0 70px; max-width: 760px; }
+    .eyebrow {
+      color: var(--teal);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 16px 0 18px; font-size: clamp(42px, 7vw, 72px); line-height: 1.02; letter-spacing: -.055em; }
+    .hero p { max-width: 640px; color: var(--muted); font-size: 17px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .button {
+      display: inline-flex;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      padding: 0 17px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .button.primary { border-color: var(--teal); background: var(--teal); color: #071411; }
+    .button.secondary { background: #101722aa; color: var(--ink); }
+    .button:hover { transform: translateY(-1px); }
+    .notice {
+      display: flex;
+      gap: 13px;
+      margin: 8px 0 64px;
+      padding: 17px 19px;
+      border: 1px solid #e3b47755;
+      border-radius: 10px;
+      background: #e3b4770a;
+    }
+    .notice strong { display: block; color: var(--amber); font-size: 13px; }
+    .notice p { margin: 3px 0 0; color: #b6c0ca; font-size: 13px; }
+    section { padding: 0 0 68px; }
+    .section-heading { margin: 0 0 8px; font-size: 23px; letter-spacing: -.025em; }
+    .section-intro { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .card {
+      min-height: 168px;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: linear-gradient(145deg, var(--surface-raised), var(--surface) 72%);
+    }
+    .card-index { color: var(--teal); font-size: 11px; font-weight: 800; letter-spacing: .13em; }
+    .card h3 { margin: 11px 0 6px; font-size: 15px; }
+    .card p { margin: 0; color: var(--muted); font-size: 13px; }
+    .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; counter-reset: step; }
+    .step {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 17px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      counter-increment: step;
+    }
+    .step::before {
+      content: counter(step, decimal-leading-zero);
+      color: var(--teal);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      padding-top: 2px;
+    }
+    .step strong { display: block; font-size: 13px; }
+    .step span { color: var(--muted); font-size: 12px; }
+    .code {
+      overflow-x: auto;
+      margin: 18px 0;
+      padding: 19px 21px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #080d13;
+      color: #c9d5df;
+      font: 12px/1.8 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .code .comment { color: #718394; }
+    .foot {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 24px 0 34px;
+      border-top: 1px solid var(--line);
+      color: #81909f;
+      font-size: 12px;
+    }
+    .text-link { color: #c5d0da; text-decoration-color: #536273; text-underline-offset: 3px; }
+    @media (max-width: 720px) {
+      .hero { padding: 68px 0 52px; }
+      .grid { grid-template-columns: 1fr 1fr; }
+      .steps { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .shell { width: min(100% - 28px, 1080px); }
+      .grid { grid-template-columns: 1fr; }
+      .hero p { font-size: 15px; }
+      .foot { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="shell nav">
+    <div class="brand"><span class="mark">IL</span><span>Inference Lab</span></div>
+    <a data-repo-link href="#local-setup">Source on GitHub ↗</a>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="eyebrow">A practical vLLM lab</div>
+      <h1 id="page-title">From prompt to production thinking.</h1>
+      <p>Explore inference speed, KV-cache allocation, concurrency, and serving with a compact open-source model. Run the experiments locally on Apple Silicon.</p>
+      <div class="actions">
+        <a class="button primary" data-repo-link href="#local-setup">View project source</a>
+        <a class="button secondary" href="#local-setup">Local setup</a>
+      </div>
+    </section>
+
+    <aside class="notice" aria-label="Hosting limitation">
+      <div aria-hidden="true">!</div>
+      <div>
+        <strong>Static project page — not a hosted model</strong>
+        <p>GitHub Pages serves this documentation only. The Gradio dashboard and vLLM API require the model runtime running on your own supported machine.</p>
+      </div>
+    </aside>
+
+    <section aria-labelledby="topics-title">
+      <h2 class="section-heading" id="topics-title">A small lab with a full serving story</h2>
+      <p class="section-intro">Eight short experiments move from baseline generation to operational metrics.</p>
+      <div class="grid">
+        <article class="card">
+          <div class="card-index">01 — 02</div>
+          <h3>Measure inference</h3>
+          <p>Compare a Transformers baseline with vLLM offline generation using the same model.</p>
+        </article>
+        <article class="card">
+          <div class="card-index">03 — 04</div>
+          <h3>Understand KV cache</h3>
+          <p>Visualize allocation waste and how fixed-size pages improve utilization in the simulation.</p>
+        </article>
+        <article class="card">
+          <div class="card-index">05 — 06</div>
+          <h3>Serve concurrent users</h3>
+          <p>Launch an OpenAI-compatible endpoint and measure throughput as concurrent requests rise.</p>
+        </article>
+        <article class="card">
+          <div class="card-index">07</div>
+          <h3>Tune the engine</h3>
+          <p>Benchmark context limits and sequence concurrency against a defined sample workload.</p>
+        </article>
+        <article class="card">
+          <div class="card-index">08</div>
+          <h3>Monitor the results</h3>
+          <p>View live request metrics alongside saved baseline, load-test, and tuning results.</p>
+        </article>
+        <article class="card">
+          <div class="card-index">MODEL</div>
+          <h3>SmolLM-135M</h3>
+          <p>A small Hugging Face model keeps the exercises approachable for local experimentation.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="local-setup" aria-labelledby="setup-title">
+      <h2 class="section-heading" id="setup-title">Run it locally</h2>
+      <p class="section-intro">Native vLLM Metal support targets Apple Silicon; the hosted Pages site cannot execute these commands.</p>
+      <div class="steps">
+        <div class="step"><div><strong>Install the native runtime</strong><span>macOS 15+ · Apple Silicon · Homebrew</span></div></div>
+        <div class="step"><div><strong>Create a Python environment</strong><span>Python 3.12+ and the project requirements</span></div></div>
+        <div class="step"><div><strong>Verify and run the lab</strong><span>Follow the scripts in order from environment verification</span></div></div>
+        <div class="step"><div><strong>Open the dashboard</strong><span>Run the API server first, then open localhost:7860</span></div></div>
+      </div>
+      <pre class="code"><span class="comment"># Install vLLM Metal and Python dependencies</span>
+brew tap vllm-project/vllm-metal
+brew install vllm-project/vllm-metal/vllm-metal
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+
+<span class="comment"># Run the full walkthrough from the repository root</span>
+python env_verification.py</pre>
+      <p class="section-intro">See the repository <a class="text-link" data-readme-link href="#local-setup">README</a> for the full task sequence, configuration, and troubleshooting.</p>
+    </section>
+  </main>
+
+  <footer class="shell foot">
+    <span>Inference Lab · Educational benchmark, not a production capacity guarantee.</span>
+    <a class="text-link" data-readme-link href="#local-setup">Project documentation</a>
+  </footer>
+  <script>
+    const hostParts = window.location.hostname.split(".");
+    if (hostParts.length >= 3 && hostParts.slice(-2).join(".") === "github.io") {
+      const owner = hostParts[0];
+      const pathParts = window.location.pathname.split("/").filter(Boolean);
+      const repo = pathParts[0] || `${owner}.github.io`;
+      const repoUrl = `https://github.com/${owner}/${repo}`;
+      document.querySelectorAll("[data-repo-link]").forEach((link) => {
+        link.href = repoUrl;
+      });
+      document.querySelectorAll("[data-readme-link]").forEach((link) => {
+        link.href = `${repoUrl}/blob/main/README.md`;
+      });
+    }
+  </script>
+</body>
+</html>
