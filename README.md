@@ -69,16 +69,11 @@ Tasks 5–8 use the API server on port `8000`; Task 8 serves the dashboard on po
 
 The dashboard reads saved experiment output from `.lab_markers/`. Run Tasks 1, 2, 6, and 7 first for a populated comparison. Task 3 and Task 4 are simulations; their utilization numbers describe the supplied sample requests, not a general measured vLLM guarantee.
 
-## GitHub Pages: static project page only
+## Dashboard runs locally
 
-This repository contains a small static overview in [`docs/`](docs/), deployed by [`.github/workflows/pages.yml`](.github/workflows/pages.yml). GitHub Pages can publish that HTML, but it **cannot run Python, vLLM, the Gradio dashboard, or the inference API**. The interactive dashboard remains a local app and requires a running model server.
+The Gradio dashboard is intended to run on the same machine as the lab. It reads benchmark results from the local `.lab_markers/` directory and live metrics from the local vLLM API server. A static host such as GitHub Pages cannot run the dashboard or access those local files and services, so this project does not deploy the dashboard.
 
-To enable deployment after pushing this repository to GitHub:
-
-1. Open **Settings → Pages** and choose **GitHub Actions** as the source.
-2. Push a change to `docs/` or the Pages workflow on `main`, or manually run **Deploy GitHub Pages** from the Actions tab.
-
-The landing page links back to the repository and README when served from a standard `*.github.io` URL. For a custom Pages domain, replace those links with the repository's URL.
+Start the API server and run the benchmark tasks locally before launching `python 8.dashboard.py`. Hosting the dashboard elsewhere would also require hosting and securing the inference API and making the benchmark data available there.
 
 ## Scripts
 
