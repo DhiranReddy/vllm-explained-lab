@@ -1,6 +1,20 @@
 # vLLM Explained Lab
 
-A hands-on lab comparing Hugging Face Transformers with vLLM, illustrating KV-cache allocation, and measuring inference under concurrent load.
+**Eight small scripts that show why vLLM can serve more people from the same memory.** They run in order, from a plain Hugging Face baseline to a tuned API server with a live dashboard.
+
+## The idea in one result
+
+An LLM server keeps a memory cache for every request. A simple server reserves the maximum size each time, even for a short question. vLLM hands out small pages as they're needed.
+
+For the lab's five sample requests (23 to 256 tokens, 512 maximum):
+
+| | Reserve the maximum | 16-token pages |
+|---|---:|---:|
+| Memory slots reserved | 2,560 | 544 |
+| Actually used | 20.3% | 95.4% |
+| Requests that fit in 10,000 slots | 19 | 92 |
+
+These numbers come from the simulations in `3.kv_cache_issue.py` and `4.paged_attention.py`. They explain the idea; they aren't a speed benchmark. Scripts 1, 2, 6 and 7 measure real throughput on your own machine.
 
 **Model:** `HuggingFaceTB/SmolLM-135M`  
 **Native vLLM platform:** Apple Silicon with vLLM Metal  
