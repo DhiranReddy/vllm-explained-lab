@@ -1,6 +1,31 @@
-# vLLM Explained Lab
+<h1 align="center">⚡ vLLM Explained Lab</h1>
 
-**Eight small scripts that show why vLLM can serve more people from the same memory.** They run in order, from a plain Hugging Face baseline to a tuned API server with a live dashboard.
+<p align="center">
+  <b>Eight small scripts that show why vLLM can serve more people from the same memory, from a plain Hugging Face baseline to a tuned API server with a live dashboard.</b>
+</p>
+
+<p align="center">
+  <a href="#run-the-lab"><b>Run the lab</b></a> ·
+  <a href="#the-idea-in-one-result">The idea</a> ·
+  <a href="#scripts">Scripts</a> ·
+  <a href="#platform-and-prerequisites">Prerequisites</a> ·
+  <a href="#troubleshooting">Troubleshooting</a>
+</p>
+
+<p align="center">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white">
+  <img alt="vLLM" src="https://img.shields.io/badge/vLLM-Metal-30A2FF">
+  <img alt="Hugging Face" src="https://img.shields.io/badge/Hugging_Face-SmolLM--135M-FFD21E?logo=huggingface&logoColor=black">
+  <img alt="Gradio" src="https://img.shields.io/badge/Gradio-dashboard-F97316?logo=gradio&logoColor=white">
+  <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple_Silicon-000000?logo=apple&logoColor=white">
+</p>
+
+<p align="center">
+  <img src="docs/media/paged_attention.gif" width="820" alt="Terminal output of 4.paged_attention.py comparing contiguous and paged KV-cache allocation">
+  <br><sub>Real output of <code>4.paged_attention.py</code>: 16-token pages use 95.4% of the memory they reserve, against 20.3% for worst-case reservation.</sub>
+</p>
+
+---
 
 ## The idea in one result
 
@@ -30,6 +55,20 @@ These numbers come from the simulations in `3.kv_cache_issue.py` and `4.paged_at
 6. Measure throughput across concurrent request counts.
 7. Compare vLLM context and concurrency settings.
 8. View live metrics and saved results in a Gradio dashboard.
+
+## The simulations
+
+### Where the memory goes
+
+<img src="docs/media/kv_cache_issue.gif" width="820" alt="Terminal output of 3.kv_cache_issue.py showing memory wasted by worst-case reservation">
+
+`3.kv_cache_issue.py` reserves the maximum 512 tokens for each of five sample requests and shows how much of that reservation is never used.
+
+### How paging fixes it
+
+`4.paged_attention.py` hands out 16-token pages only as each request needs them, then compares memory use and how many requests fit in the same space.
+
+---
 
 ## Platform and prerequisites
 
