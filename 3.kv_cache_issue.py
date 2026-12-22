@@ -84,7 +84,7 @@ def main():
     print(f"  With {hypothetical_memory} total memory slots:")
     print(f"  - Contiguous allocation: {max_users_contiguous} concurrent users max")
     print(f"  - Ideal (no waste): {max_users_ideal} concurrent users max")
-    print(f"  - You are serving {max_users_contiguous}x fewer users than possible!")
+    print(f"  - You are serving {max_users_ideal / max_users_contiguous:.1f}x fewer users than possible")
 
     # --- KEY INSIGHT ---
     print("\n" + "=" * 65)
